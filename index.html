@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة وتدريب معادلات الدرجة الأولى</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Tajawal و Cairo لجمالية الخط العربي ووضوح الأرقام -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        slate: {
+                            850: '#1e293b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تنسيقات مخصصة إضافية لتحسين تجربة الأرقام والمعادلات */
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        
+        /* اتجاه المعادلات الرياضية من اليسار لليمين لضمان صحة ترتيب الإشارات والأقواس */
+        .math-dir {
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-family: 'Cairo', monospace, sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        /* شريط تمرير أنيق لقائمة الأسئلة */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col antialiased selection:bg-primary-200 selection:text-primary-900">
+
+    <!-- الرأس العلوي (Header) -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-500 to-teal-700 text-white flex items-center justify-center shadow-md shadow-primary-500/20">
+                    <!-- أيقونة معادلة رياضية SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">حاسبة وتدريب معادلات الدرجة الأولى</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 font-medium">مقرر الرياضيات العامة • عرض الحل النهائي المباشر</p>
+                </div>
+            </div>
+
+            <!-- شارة إحصائية سريعة -->
+            <div class="flex items-center gap-3 bg-slate-100 px-4 py-2 rounded-2xl border border-slate-200/80">
+                <div class="flex items-center gap-1.5 text-sm font-bold text-emerald-700">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>إجابات صحيحة:</span>
+                    <span id="scoreCounter" class="bg-white px-2.5 py-0.5 rounded-lg shadow-sm text-slate-900 border border-slate-200">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي: تخطيط عمودين متجاوريين على الشاشات الكبيرة -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- العمود الأيمن: بنك الأسئلة (12 سؤالاً) + التوليد العشوائي -->
+            <section class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden flex flex-col">
+                <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                            <span class="w-2 h-6 rounded-full bg-primary-600 inline-block"></span>
+                            بنك الأسئلة التدريبية (12 سؤالاً)
+                        </h2>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 border border-primary-200">اختر سؤالاً</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                        اختر أي سؤال من القائمة أدناه للتدرب عليه، أو قم بتوليد معادلة عشوائية جديدة بضغطة زر.
+                    </p>
+
+                    <!-- زر توليد سؤال عشوائي -->
+                    <button id="randomQuestionBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-primary-600 to-teal-600 hover:from-primary-700 hover:to-teal-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-primary-600/20 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>توليد سؤال عشوائي جديد</span>
+                    </button>
+                </div>
+
+                <!-- قائمة الأسئلة الـ 12 -->
+                <div id="questionsList" class="p-4 sm:p-5 space-y-2.5 max-h-[540px] overflow-y-auto custom-scrollbar">
+                    <!-- يتم تعبئة الأسئلة ديناميكياً عبر JavaScript -->
+                </div>
+            </section>
+
+            <!-- العمود الأيسر: منطقة الحل النهائي، التحقق، والحاسبة الحرة -->
+            <section class="lg:col-span-7 space-y-6">
+
+                <!-- البطاقة 1: منطقة التدريب والتحقق وعرض الحل النهائي للسؤال المختار -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7 relative overflow-hidden">
+                    <!-- شريط علوي ملون خفيف -->
+                    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary-500 via-teal-500 to-emerald-500"></div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div class="flex items-center gap-2">
+                            <span id="currentCategoryBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                معادلة بسيطة
+                            </span>
+                            <span id="currentQuestionNumber" class="text-xs font-bold text-slate-400">
+                                السؤال #1
+                            </span>
+                        </div>
+                        <button id="resetCurrentBtn" type="button" class="text-xs font-bold text-slate-500 hover:text-primary-700 flex items-center gap-1 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            <span>مسح الإجابة</span>
+                        </button>
+                    </div>
+
+                    <!-- صندوق عرض المعادلة الحالية -->
+                    <div class="bg-slate-50 border-2 border-slate-200/80 rounded-2xl p-6 sm:p-8 text-center mb-6 shadow-inner">
+                        <p class="text-xs font-bold text-slate-400 mb-2">أوجد قيمة المجهول (<span class="math-dir font-bold text-slate-600">x</span>) في المعادلة التالية:</p>
+                        <div id="activeEquationDisplay" class="math-dir text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-wider py-2 select-all">
+                            3x + 5 = 20
+                        </div>
+                    </div>
+
+                    <!-- حقل إدخال إجابة الطالبة وأزرار التحقق وإظهار الحل النهائي -->
+                    <div class="space-y-4">
+                        <label for="studentAnswerInput" class="block text-sm font-bold text-slate-700">
+                            أدخل إجابتك النهائية (<span class="text-xs font-normal text-slate-500">يمكنك إدخال عدد صحيح، عشري، أو كسر مثل 3/2</span>):
+                        </label>
+                        
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <div class="relative flex-grow flex items-center">
+                                <span class="math-dir absolute left-4 text-lg font-extrabold text-slate-400 select-none">x =</span>
+                                <input type="text" id="studentAnswerInput" placeholder="اكتب الناتج هنا..." autocomplete="off"
+                                    class="math-dir w-full pl-14 pr-4 py-3.5 text-lg font-bold text-slate-900 bg-white border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition" />
+                            </div>
+
+                            <button id="checkAnswerBtn" type="button"
+                                class="py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>تحقق من الإجابة</span>
+                            </button>
+
+                            <button id="showFinalSolutionBtn" type="button"
+                                class="py-3.5 px-5 rounded-2xl bg-primary-50 hover:bg-primary-100 active:scale-[0.98] text-primary-800 border border-primary-200 font-bold text-base transition flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <span>إظهار الحل النهائي</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- منطقة التغذية الراجعة الفورية -->
+                    <div id="feedbackBox" class="hidden mt-5 rounded-2xl p-4 border transition-all animate-pop">
+                        <!-- يتم تعبئتها برمجياً -->
+                    </div>
+
+                    <!-- صندوق عرض الحل النهائي فقط (بدون خطوات) -->
+                    <div id="finalSolutionBox" class="hidden mt-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 p-5 sm:p-6 animate-pop">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-extrabold text-emerald-950">الحل النهائي المباشر</h3>
+                                    <p class="text-xs text-emerald-700">قيمة المجهول التي تحقق المعادلة</p>
+                                </div>
+                            </div>
+
+                            <div id="finalSolutionValue" class="math-dir text-2xl sm:text-3xl font-black text-emerald-800 bg-white px-6 py-2.5 rounded-xl border border-emerald-200 shadow-sm">
+                                x = 5
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- البطاقة 2: الحاسبة الحرة الفورية للمعادلات -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-extrabold text-slate-800">الحاسبة الحرة الفورية</h2>
+                                <p class="text-xs text-slate-500">اكتب أي معادلة درجة أولى وسيظهر الحل النهائي فوراً وبشكل لحظي</p>
+                            </div>
+                        </div>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+                            يدعم x أو س
+                        </span>
+                    </div>
+
+                    <!-- حقل إدخال المعادلة الحرة -->
+                    <div class="space-y-3">
+                        <div class="relative">
+                            <input type="text" id="customEquationInput" 
+                                placeholder="مثال: 2(x - 3) + 4 = 10   أو   3س + 5 = 20" 
+                                autocomplete="off"
+                                class="math-dir w-full px-4 py-3.5 text-lg font-bold text-slate-900 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition" />
+                        </div>
+
+                        <!-- أمثلة سريعة قابلة للنقر -->
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="text-slate-400 font-bold">جرّب سريعاً:</span>
+                            <button type="button" class="quick-sample math-dir px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer" data-eq="4x - 7 = 13">4x - 7 = 13</button>
+                            <button type="button" class="quick-sample math-dir px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer" data-eq="3(x + 2) = 21">3(x + 2) = 21</button>
+                            <button type="button" class="quick-sample math-dir px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer" data-eq="5x - 2 = 2x + 10">5x - 2 = 2x + 10</button>
+                            <button type="button" class="quick-sample math-dir px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer" data-eq="2س + 6 = 14">2س + 6 = 14</button>
+                        </div>
+                    </div>
+
+                    <!-- نتيجة الحاسبة الحرة اللحظية (الحل النهائي فقط) -->
+                    <div id="customCalculatorResult" class="mt-5 rounded-2xl bg-slate-900 text-white p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                            <span id="customResultLabel" class="text-sm font-bold text-slate-300">الناتج النهائي الفوري:</span>
+                        </div>
+                        <div id="customResultOutput" class="math-dir text-2xl sm:text-3xl font-extrabold text-amber-400 tracking-wide">
+                            اكتب معادلة أعلاه...
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- تذييل بسيط -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 font-medium">
+            تطبيق تعليمي تفاعلي لمقرر الرياضيات العامة • حلول معادلات الدرجة الأولى في مجهول واحد
+        </div>
+    </footer>
+
+    <!-- المنطق البرمجي الكامل -->
+    <script>
+        /**
+         * بنك الأسئلة الـ 12 المتنوعة لمقرر الرياضيات العامة
+         * يغطي: المعادلات البسيطة، المعاملات السالبة، الأقواس، المتغيرات في الطرفين، والكسور.
+         */
+        const presetQuestions = [
+            { id: 1, category: "معادلة بسيطة", equation: "3x + 5 = 20", variable: "x" },
+            { id: 2, category: "معادلة بسيطة", equation: "4x - 7 = 17", variable: "x" },
+            { id: 3, category: "معامل سالب", equation: "15 - 2x = 7", variable: "x" },
+            { id: 4, category: "معامل سالب", equation: "-5x + 3 = -17", variable: "x" },
+            { id: 5, category: "معادلة بأقواس", equation: "2(x - 3) = 10", variable: "x" },
+            { id: 6, category: "معادلة بأقواس", equation: "3(2x + 1) = 27", variable: "x" },
+            { id: 7, category: "معادلة بأقواس", equation: "4(x + 2) - 3 = 17", variable: "x" },
+            { id: 8, category: "متغيرات في الطرفين", equation: "5x - 4 = 2x + 11", variable: "x" },
+            { id: 9, category: "متغيرات في الطرفين", equation: "7x + 2 = 3x - 10", variable: "x" },
+            { id: 10, category: "أقواس في الطرفين", equation: "2(x + 4) = 3(x - 1)", variable: "x" },
+            { id: 11, category: "معادلة كسرية", equation: "x/2 + 4 = 9", variable: "x" },
+            { id: 12, category: "معادلة كسرية", equation: "(2x - 1)/3 = 5", variable: "x" }
+        ];
+
+        // حالة التطبيق
+        let state = {
+            currentEquation: presetQuestions[0].equation,
+            currentCategory: presetQuestions[0].category,
+            currentLabel: "السؤال #1",
+            activeQuestionId: 1,
+            solvedIds: new Set(),
+            score: 0
+        };
+
+        /**
+         * دالة تحليل وحل أي معادلة خطية من الدرجة الأولى في مجهول واحد (x أو س)
+         * تعتمد على مبدأ الخطية: f(x) = a*x + b
+         * حيث نحسب قيمة f(0) = b، وقيمة f(1) - f(0) = a
+         * وبالتالي الحل النهائي هو x = -b / a
+         */
+        function solveLinearEquation(rawEquation) {
+            try {
+                if (!rawEquation || typeof rawEquation !== 'string') {
+                    return { valid: false, message: "الرجاء إدخال معادلة" };
+                }
+
+                // 1. تنظيف النص وتوحيد الرموز (دعم س العربية والأرقام العربية الهندية إن وجدت)
+                let eq = rawEquation.trim();
+                
+                // تحويل الأرقام العربية الشرقية إلى إنجليزية
+                const easternArabicDigits = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+                easternArabicDigits.forEach((digit, idx) => {
+                    eq = eq.replace(new RegExp(digit, 'g'), idx);
+                });
+
+                // اكتشاف رمز المتغير المستخدم للعرض (x أو س)
+                const usesArabicVar = eq.includes('س');
+                const displayVar = usesArabicVar ? 'س' : 'x';
+
+                // استبدال س بـ x وتوحيد الحروف الكبيرة والصغيرة
+                eq = eq.replace(/س/g, 'x').replace(/X/g, 'x');
+                // استبدال علامات الضرب والقسمة الشائعة
+                eq = eq.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                // إزالة المسافات
+                eq = eq.replace(/\s+/g, '');
+
+                // التحقق من وجود علامة المساواة (=) مرة واحدة فقط
+                const parts = eq.split('=');
+                if (parts.length !== 2 || !parts[0] || !parts[1]) {
+                    return { valid: false, message: "تأكد من وجود طرفين بينهما علامة =" };
+                }
+
+                // التحقق من وجود المتغير x
+                if (!eq.includes('x')) {
+                    return { valid: false, message: "المعادلة يجب أن تحتوي على مجهول (x أو س)" };
+                }
+
+                // التحقق من عدم وجود أسس غير خطية مثل x^2 أو x^3
+                if (/x\^([2-9]|\d{2,})/.test(eq) || /x\*x/.test(eq)) {
+                    return { valid: false, message: "هذه الحاسبة مخصصة لمعادلات الدرجة الأولى فقط" };
+                }
+
+                // دالة لتحويل التعبير الرياضي إلى صيغة قابلة للتقييم الآمن في JS
+                const prepareExpression = (expr) => {
+                    // التحقق من عدم وجود أحرف غير مسموحة (حماية وأمان)
+                    if (/[^0-9x+\-*/().^]/.test(expr)) {
+                        throw new Error("رموز غير صالحة");
+                    }
+                    let formatted = expr;
+                    // استبدال x^1 بـ x
+                    formatted = formatted.replace(/x\^1\b/g, 'x');
+                    // إضافة علامة الضرب الضمني: 3x -> 3*x
+                    formatted = formatted.replace(/(\d)(x)/g, '$1*$2');
+                    // 3( -> 3*(
+                    formatted = formatted.replace(/(\d)(\()/g, '$1*$2');
+                    // )3 -> )*3 أو )x -> )*x
+                    formatted = formatted.replace(/(\))(\d|x)/g, '$1*$2');
+                    // )( -> )*(
+                    formatted = formatted.replace(/(\))(\()/g, '$1*$2');
+                    // x( -> x*(
+                    formatted = formatted.replace(/(x)(\()/g, '$1*$2');
+                    return formatted;
+                };
+
+                const leftExpr = prepareExpression(parts[0]);
+                const rightExpr = prepareExpression(parts[1]);
+
+                // دالة تقييم الفرق (الطرف الأيسر - الطرف الأيمن) عند قيمة معينة لـ x
+                const evaluateDiff = (xVal) => {
+                    const fnLeft = new Function('x', `return (${leftExpr});`);
+                    const fnRight = new Function('x', `return (${rightExpr});`);
+                    const l = fnLeft(xVal);
+                    const r = fnRight(xVal);
+                    if (typeof l !== 'number' || typeof r !== 'number' || isNaN(l) || isNaN(r) || !isFinite(l) || !isFinite(r)) {
+                        throw new Error("خطأ في الصيغة");
+                    }
+                    return l - r;
+                };
+
+                // حساب المعاملات الخطية f(x) = a*x + b
+                const b = evaluateDiff(0);
+                const f1 = evaluateDiff(1);
+                const f2 = evaluateDiff(2);
+                const a = f1 - b;
+
+                // التأكد من أن المعادلة خطية فعلاً (الميل ثابت)
+                const a2 = f2 - f1;
+                if (Math.abs(a - a2) > 1e-7) {
+                    return { valid: false, message: "المعادلة ليست من الدرجة الأولى" };
+                }
+
+                // الحالات الخاصة: a = 0
+                if (Math.abs(a) < 1e-9) {
+                    if (Math.abs(b) < 1e-9) {
+                        return { valid: true, special: "infinite", displayText: "عدد لا نهائي من الحلول (متطابقة)" };
+                    } else {
+                        return { valid: true, special: "none", displayText: "لا يوجد حل (مستحيلة الحل)" };
+                    }
+                }
+
+                // الحل النهائي: x = -b / a
+                let solution = -b / a;
+                // معالجة السالب صفر (-0)
+                if (Math.abs(solution) < 1e-9) solution = 0;
+
+                // تنسيق الناتج النهائي (عدد صحيح أو كسر مبسط أو عشري)
+                const formattedResult = formatNumberNice(solution);
+
+                return {
+                    valid: true,
+                    value: solution,
+                    variable: displayVar,
+                    formattedValue: formattedResult,
+                    displayText: `${displayVar} = ${formattedResult}`
+                };
+
+            } catch (err) {
+                return { valid: false, message: "صيغة المعادلة غير مكتملة أو غير صحيحة" };
+            }
+        }
+
+        /**
+         * تنسيق العدد النهائي: إذا كان عدداً صحيحاً يعرضه كما هو،
+         * وإذا كان كسراً بسيطاً يعرضه ككسر مبسط أو عدد عشري دقيق.
+         */
+        function formatNumberNice(num) {
+            // تقريب الأخطاء العشرية الدقيقة جداً
+            const rounded = Math.round(num * 1e9) / 1e9;
+            if (Number.isInteger(rounded)) {
+                return rounded.toString();
+            }
+
+            // محاولة إيجاد كسر بسيط بمقام <= 100
+            const tolerance = 1e-7;
+            for (let denom = 2; denom <= 100; denom++) {
+                const numer = Math.round(rounded * denom);
+                if (Math.abs(rounded - numer / denom) < tolerance) {
+                    return `${numer}/${denom}`;
+                }
+            }
+
+            // خلاف ذلك تقريب لأقرب منزلتين عشريتين
+            return (Math.round(rounded * 100) / 100).toString();
+        }
+
+        /**
+         * تحويل إدخال الطالبة (مثل "5" أو "-2.5" أو "3/2") إلى قيمة رقمية للمقارنة
+         */
+        function parseStudentInput(inputStr) {
+            if (!inputStr) return NaN;
+            let cleaned = inputStr.trim().replace(/\s+/g, '');
+            // دعم الأرقام العربية
+            const easternArabicDigits = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+            easternArabicDigits.forEach((digit, idx) => {
+                cleaned = cleaned.replace(new RegExp(digit, 'g'), idx);
+            });
+            // إزالة "x=" أو "س=" إذا كتبها الطالب سهواً داخل الحقل
+            cleaned = cleaned.replace(/^(x|X|س)=/, '');
+
+            if (cleaned.includes('/')) {
+                const fracParts = cleaned.split('/');
+                if (fracParts.length === 2) {
+                    const n = parseFloat(fracParts[0]);
+                    const d = parseFloat(fracParts[1]);
+                    if (!isNaN(n) && !isNaN(d) && d !== 0) {
+                        return n / d;
+                    }
+                }
+                return NaN;
+            }
+            return parseFloat(cleaned);
+        }
+
+        /**
+         * توليد سؤال عشوائي جديد من معادلات الدرجة الأولى بأنماط متنوعة
+         */
+        function generateRandomLinearEquation() {
+            const types = ['simple', 'negative', 'brackets', 'both_sides', 'fraction'];
+            const chosenType = types[Math.floor(Math.random() * types.length)];
+            
+            // توليد حل صحيح عشوائي بين -9 و 12 (غير الصفر غالباً)
+            const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            let xSol = randInt(-8, 12);
+            if (xSol === 0) xSol = 4;
+
+            let eq = "";
+            let category = "";
+
+            switch (chosenType) {
+                case 'simple': {
+                    const a = randInt(2, 9);
+                    const b = randInt(1, 15);
+                    const isPlus = Math.random() > 0.4;
+                    const c = isPlus ? (a * xSol + b) : (a * xSol - b);
+                    eq = `${a}x ${isPlus ? '+' : '-'} ${b} = ${c}`;
+                    category = "معادلة بسيطة (عشوائية)";
+                    break;
+                }
+                case 'negative': {
+                    const a = randInt(2, 8);
+                    const b = randInt(5, 25);
+                    const c = b - a * xSol;
+                    eq = `${b} - ${a}x = ${c}`;
+                    category = "معامل سالب (عشوائية)";
+                    break;
+                }
+                case 'brackets': {
+                    const a = randInt(2, 6);
+                    const b = randInt(1, 7);
+                    const isPlus = Math.random() > 0.5;
+                    const inside = isPlus ? (xSol + b) : (xSol - b);
+                    const c = a * inside;
+                    eq = `${a}(x ${isPlus ? '+' : '-'} ${b}) = ${c}`;
+                    category = "معادلة بأقواس (عشوائية)";
+                    break;
+                }
+                case 'both_sides': {
+                    const c = randInt(2, 5);
+                    const a = c + randInt(2, 5);
+                    const b = randInt(1, 10);
+                    const d = (a - c) * xSol - b;
+                    const dSign = d >= 0 ? `+ ${d}` : `- ${Math.abs(d)}`;
+                    eq = `${a}x - ${b} = ${c}x ${dSign}`;
+                    category = "متغيرات في الطرفين (عشوائية)";
+                    break;
+                }
+                case 'fraction': {
+                    const denom = randInt(2, 5);
+                    // جعل xSol من مضاعفات المقام ليكون الحل عدداً صحيحاً نظيفاً
+                    xSol = denom * randInt(1, 6);
+                    const b = randInt(1, 10);
+                    const c = (xSol / denom) + b;
+                    eq = `x/${denom} + ${b} = ${c}`;
+                    category = "معادلة كسرية (عشوائية)";
+                    break;
+                }
+            }
+
+            return { equation: eq, category: category };
+        }
+
+        // عناصر واجهة المستخدم (DOM Elements)
+        const questionsListEl = document.getElementById('questionsList');
+        const activeEquationDisplayEl = document.getElementById('activeEquationDisplay');
+        const currentCategoryBadgeEl = document.getElementById('currentCategoryBadge');
+        const currentQuestionNumberEl = document.getElementById('currentQuestionNumber');
+        const studentAnswerInputEl = document.getElementById('studentAnswerInput');
+        const checkAnswerBtn = document.getElementById('checkAnswerBtn');
+        const showFinalSolutionBtn = document.getElementById('showFinalSolutionBtn');
+        const resetCurrentBtn = document.getElementById('resetCurrentBtn');
+        const randomQuestionBtn = document.getElementById('randomQuestionBtn');
+        const feedbackBoxEl = document.getElementById('feedbackBox');
+        const finalSolutionBoxEl = document.getElementById('finalSolutionBox');
+        const finalSolutionValueEl = document.getElementById('finalSolutionValue');
+        const scoreCounterEl = document.getElementById('scoreCounter');
+
+        // عناصر الحاسبة الحرة
+        const customEquationInputEl = document.getElementById('customEquationInput');
+        const customResultOutputEl = document.getElementById('customResultOutput');
+        const customResultLabelEl = document.getElementById('customResultLabel');
+
+        /**
+         * رسم قائمة الأسئلة الـ 12 في العمود الأيمن
+         */
+        function renderQuestionsList() {
+            questionsListEl.innerHTML = '';
+
+            presetQuestions.forEach((q) => {
+                const isActive = state.activeQuestionId === q.id;
+                const isSolved = state.solvedIds.has(q.id);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-right p-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer group ${
+                    isActive
+                        ? 'bg-primary-50/90 border-primary-500 shadow-sm ring-2 ring-primary-500/20'
+                        : 'bg-white hover:bg-slate-50 border-slate-200/80 hover:border-slate-300'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 transition-colors ${
+                            isSolved
+                                ? 'bg-emerald-500 text-white'
+                                : isActive
+                                    ? 'bg-primary-600 text-white'
+                                    : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
+                        }">
+                            ${isSolved ? '✓' : q.id}
+                        </span>
+                        <div class="truncate">
+                            <div class="text-[11px] font-bold ${isActive ? 'text-primary-700' : 'text-slate-400'}">
+                                ${q.category}
+                            </div>
+                            <div class="math-dir text-base sm:text-lg font-extrabold text-slate-800 truncate">
+                                ${q.equation}
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${
+                        isActive ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
+                    }">
+                        تدرب
+                    </span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    selectQuestion(q.equation, q.category, `السؤال #${q.id}`, q.id);
+                });
+
+                questionsListEl.appendChild(btn);
+            });
+        }
+
+        /**
+         * اختيار سؤال وعرضه في منطقة التدريب والحل
+         */
+        function selectQuestion(equation, category, label, questionId = null) {
+            state.currentEquation = equation;
+            state.currentCategory = category;
+            state.currentLabel = label;
+            state.activeQuestionId = questionId;
+
+            activeEquationDisplayEl.textContent = equation;
+            currentCategoryBadgeEl.textContent = category;
+            currentQuestionNumberEl.textContent = label;
+
+            // إعادة تعيين الحقول وصناديق النتيجة
+            studentAnswerInputEl.value = '';
+            feedbackBoxEl.classList.add('hidden');
+            finalSolutionBoxEl.classList.add('hidden');
+
+            renderQuestionsList();
+            studentAnswerInputEl.focus();
+        }
+
+        /**
+         * التحقق من إجابة الطالبة
+         */
+        function handleCheckAnswer() {
+            const rawVal = studentAnswerInputEl.value;
+            if (!rawVal.trim()) {
+                showFeedback('warning', 'الرجاء إدخال قيمة المجهول أولاً قبل الضغط على زر التحقق.');
+                studentAnswerInputEl.focus();
+                return;
+            }
+
+            const studentNum = parseStudentInput(rawVal);
+            if (isNaN(studentNum)) {
+                showFeedback('warning', 'صيغة الإجابة غير واضحة. الرجاء إدخال رقم صحيح أو عشري أو كسر (مثل 4 أو -2 أو 3/2).');
+                return;
+            }
+
+            const result = solveLinearEquation(state.currentEquation);
+            if (!result.valid) return;
+
+            const isCorrect = Math.abs(studentNum - result.value) < 1e-4;
+
+            if (isCorrect) {
+                showFeedback('success', `أحسنتِ! إجابة صحيحة وممتازة. الحل النهائي هو <span class="math-dir font-extrabold underline mx-1">${result.displayText}</span>`);
+                
+                // تحديث النقاط إذا كان السؤال من القائمة ولم يُحل سابقاً
+                if (state.activeQuestionId && !state.solvedIds.has(state.activeQuestionId)) {
+                    state.solvedIds.add(state.activeQuestionId);
+                    state.score += 1;
+                    scoreCounterEl.textContent = state.score;
+                    renderQuestionsList();
+                } else if (!state.activeQuestionId) {
+                    // سؤال عشوائي
+                    state.score += 1;
+                    scoreCounterEl.textContent = state.score;
+                }
+            } else {
+                showFeedback('error', 'إجابة غير صحيحة، حاول مرة أخرى أو اضغط على زر "إظهار الحل النهائي" لمعرفة النتيجة.');
+            }
+        }
+
+        /**
+         * إظهار صندوق التغذية الراجعة
+         */
+        function showFeedback(type, htmlMessage) {
+            feedbackBoxEl.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+
+            let icon = '';
+            if (type === 'success') {
+                feedbackBoxEl.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                icon = '🎉';
+            } else if (type === 'error') {
+                feedbackBoxEl.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                icon = '❌';
+            } else {
+                feedbackBoxEl.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+                icon = '⚠️';
+            }
+
+            feedbackBoxEl.innerHTML = `
+                <div class="flex items-center gap-3 text-sm sm:text-base font-bold">
+                    <span class="text-xl">${icon}</span>
+                    <div>${htmlMessage}</div>
+                </div>
+            `;
+        }
+
+        /**
+         * إظهار الحل النهائي فقط (بدون أي خطوات تفصيلية)
+         */
+        function handleShowFinalSolution() {
+            const result = solveLinearEquation(state.currentEquation);
+            if (result.valid) {
+                finalSolutionValueEl.textContent = result.displayText;
+                finalSolutionBoxEl.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * تحديث الحاسبة الحرة بشكل لحظي عند الكتابة
+         */
+        function updateCustomCalculator() {
+            const inputEq = customEquationInputEl.value;
+            if (!inputEq.trim()) {
+                customResultLabelEl.textContent = "الناتج النهائي الفوري:";
+                customResultOutputEl.textContent = "اكتب معادلة أعلاه...";
+                customResultOutputEl.className = "math-dir text-lg sm:text-xl font-bold text-slate-400";
+                return;
+            }
+
+            const solved = solveLinearEquation(inputEq);
+            if (solved.valid) {
+                customResultLabelEl.textContent = "الحل النهائي المباشر:";
+                customResultOutputEl.textContent = solved.displayText;
+                customResultOutputEl.className = "math-dir text-2xl sm:text-3xl font-extrabold text-amber-400 tracking-wide";
+            } else {
+                customResultLabelEl.textContent = "حالة المعادلة:";
+                customResultOutputEl.textContent = solved.message;
+                customResultOutputEl.className = "text-sm sm:text-base font-bold text-rose-400";
+            }
+        }
+
+        // ربط الأحداث (Event Listeners)
+        checkAnswerBtn.addEventListener('click', handleCheckAnswer);
+        
+        studentAnswerInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleCheckAnswer();
+            }
+        });
+
+        showFinalSolutionBtn.addEventListener('click', handleShowFinalSolution);
+
+        resetCurrentBtn.addEventListener('click', () => {
+            studentAnswerInputEl.value = '';
+            feedbackBoxEl.classList.add('hidden');
+            finalSolutionBoxEl.classList.add('hidden');
+            studentAnswerInputEl.focus();
+        });
+
+        randomQuestionBtn.addEventListener('click', () => {
+            const randomQ = generateRandomLinearEquation();
+            selectQuestion(randomQ.equation, randomQ.category, "سؤال عشوائي 🎲", null);
+        });
+
+        customEquationInputEl.addEventListener('input', updateCustomCalculator);
+
+        // أزرار الأمثلة السريعة في الحاسبة الحرة
+        document.querySelectorAll('.quick-sample').forEach(btn => {
+            btn.addEventListener('click', () => {
+                customEquationInputEl.value = btn.getAttribute('data-eq');
+                updateCustomCalculator();
+            });
+        });
+
+        // التهيئة عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            renderQuestionsList();
+            selectQuestion(presetQuestions[0].equation, presetQuestions[0].category, "السؤال #1", 1);
+        });
+    </script>
+</body>
+</html>
